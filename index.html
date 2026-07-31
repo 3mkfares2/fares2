@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Quiz ⚽</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #071a12, #0f5132);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game {
+            width: 92%;
+            max-width: 650px;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 25px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+        }
+
+        h1 {
+            font-size: 38px;
+            margin: 5px 0;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .stat {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 17px;
+        }
+
+        #timer {
+            color: #facc15;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .question-box {
+            background: rgba(255,255,255,0.08);
+            padding: 20px;
+            border-radius: 18px;
+            margin-bottom: 20px;
+        }
+
+        #question {
+            font-size: 23px;
+            line-height: 1.5;
+        }
+
+        .answers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .answer {
+            border: none;
+            padding: 16px;
+            border-radius: 13px;
+            font-size: 17px;
+            cursor: pointer;
+            background: #ffffff;
+            color: #111827;
+            transition: 0.2s;
+        }
+
+        .answer:hover {
+            transform: scale(1.03);
+            background: #e5e7eb;
+        }
+
+        .answer.correct {
+            background: #22c55e;
+            color: white;
+        }
+
+        .answer.wrong {
+            background: #ef4444;
+            color: white;
+        }
+
+        #message {
+            min-height: 30px;
+            font-size: 20px;
+            margin: 18px 0;
+        }
+
+        #next,
+        #restart {
+            border: none;
+            padding: 13px 30px;
+            border-radius: 12px;
+            font-size: 17px;
+            cursor: pointer;
+            background: #facc15;
+            color: #111827;
+            font-weight: bold;
+        }
+
+        #next {
+            display: none;
+        }
+
+        #restart {
+            display: none;
+        }
+
+        #resultScreen {
+            display: none;
+        }
+
+        @media (max-width: 500px) {
+            .answers {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 30px;
+            }
+
+            #question {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <h1>⚽ Football Quiz</h1>
+
+    <div id="gameScreen">
+
+        <div class="stats">
+
+            <div class="stat">
+                🏆 النقاط
+                <br>
+                <strong id="score">0</strong>
+            </div>
+
+            <div class="stat">
+                ❤️ القلوب
+                <br>
+                <strong id="lives">❤️❤️❤️</strong>
+            </div>
+
+            <div class="stat">
+                🏟️ المرحلة
+                <br>
+                <strong id="level">1</strong>
+            </div>
+
+            <div class="stat">
+                ⏱️ الوقت
+                <br>
+                <strong id="timer">15</strong>
+            </div>
+
+        </div>
+
+        <div class="question-box">
+
+            <div id="question">
+                تحميل السؤال...
+            </div>
+
+        </div>
+
+        <div class="answers" id="answers"></div>
+
+        <div id="message"></div>
+
+        <button id="next" onclick="nextQuestion()">
+            السؤال التالي ➡️
+        </button>
+
+    </div>
+
+    <div id="resultScreen">
+
+        <h2>🏆 انتهت اللعبة!</h2>
+
+        <p id="finalMessage"></p>
+
+        <h2>
+            نتيجتك:
+            <span id="finalScore">0</span>
+        </h2>
+
+        <button id="restart" onclick="restartGame()">
+            🔄 العب من جديد
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const questions = [
+
+    {
+        question: "من فاز بكأس العالم 2022؟",
+        answers: ["الأرجنتين", "فرنسا", "البرازيل", "ألمانيا"],
+        correct: "الأرجنتين"
+    },
+
+    {
+        question: "من هو النادي الذي فاز بدوري أبطال أوروبا 2023؟",
+        answers: ["مانشستر سيتي", "ريال مدريد", "إنتر ميلان", "بايرن ميونخ"],
+        correct: "مانشستر سيتي"
+    },
+
+    {
+        question: "من أكثر لاعب سجل أهدافًا في تاريخ كأس العالم؟",
+        answers: ["ميروسلاف كلوزه", "رونالدو", "ميسي", "بيليه"],
+        correct: "ميروسلاف كلوزه"
+    },
+
+    {
+        question: "أي نادي يُلقب بالملكي؟",
+        answers: ["برشلونة", "ريال مدريد", "مانشستر يونايتد", "يوفنتوس"],
+        correct: "ريال مدريد"
+    },
+
+    {
+        question: "من فاز بكأس العالم 2018؟",
+        answers: ["فرنسا", "كرواتيا", "ألمانيا", "إسبانيا"],
+        correct: "فرنسا"
+    },
+
+    {
+        question: "ما هو النادي الذي يُلقب بالشياطين الحمر؟",
+        answers: ["ليفربول", "مانشستر يونايتد", "أرسنال", "تشيلسي"],
+        correct: "مانشستر يونايتد"
+    },
+
+    {
+        question: "من فاز بالكرة الذهبية 2022؟",
+        answers: ["كريم بنزيما", "ليونيل ميسي", "لوكا مودريتش", "كيليان مبابي"],
+        correct: "كريم بنزيما"
+    },
+
+    {
+        question: "أي منتخب فاز بكأس العالم 2014؟",
+        answers: ["الأرجنتين", "ألمانيا", "البرازيل", "إسبانيا"],
+        correct: "ألمانيا"
+    },
+
+    {
+        question: "ما اسم ملعب برشلونة الشهير؟",
+        answers: ["سان سيرو", "كامب نو", "ويمبلي", "أنفيلد"],
+        correct: "كامب نو"
+    },
+
+    {
+        question: "من هو الهداف التاريخي لمنتخب مصر؟",
+        answers: ["محمد صلاح", "حسام حسن", "أبو تريكة", "عمرو زكي"],
+        correct: "حسام حسن"
+    },
+
+    {
+        question: "أي نادي يلعب له ليفربول في الدوري الإنجليزي؟",
+        answers: ["Premier League", "La Liga", "Serie A", "Bundesliga"],
+        correct: "Premier League"
+    },
+
+    {
+        question: "من فاز بكأس العالم 2010؟",
+        answers: ["إسبانيا", "هولندا", "ألمانيا", "إيطاليا"],
+        correct: "إسبانيا"
+    },
+
+    {
+        question: "ما هو النادي المعروف بالريدز؟",
+        answers: ["ليفربول", "أرسنال", "تشيلسي", "توتنهام"],
+        correct: "ليفربول"
+    },
+
+    {
+        question: "من هو اللاعب المعروف بلقب الدون؟",
+        answers: ["رونالدو", "ميسي", "نيمار", "مودريتش"],
+        correct: "رونالدو"
+    },
+
+    {
+        question: "أي منتخب فاز بكأس العالم 2006؟",
+        answers: ["إيطاليا", "فرنسا", "البرازيل", "ألمانيا"],
+        correct: "إيطاليا"
+    },
+
+    {
+        question: "ما اسم بطولة الأندية الأوروبية الأكبر؟",
+        answers: [
+            "دوري أبطال أوروبا",
+            "الدوري الأوروبي",
+            "دوري المؤتمر",
+            "كأس السوبر"
+        ],
+        correct: "دوري أبطال أوروبا"
+    },
+
+    {
+        question: "من اللاعب المصري الذي لعب مع ليفربول؟",
+        answers: ["محمد صلاح", "أبو تريكة", "حسام حسن", "زيدان"],
+        correct: "محمد صلاح"
+    },
+
+    {
+        question: "أي فريق يُلقب بالسيدة العجوز؟",
+        answers: ["ميلان", "يوفنتوس", "روما", "نابولي"],
+        correct: "يوفنتوس"
+    },
+
+    {
+        question: "من فاز بكأس العالم 2002؟",
+        answers: ["البرازيل", "ألمانيا", "إيطاليا", "فرنسا"],
+        correct: "البرازيل"
+    },
+
+    {
+        question: "أي نادي يلعب في ملعب أنفيلد؟",
+        answers: ["ليفربول", "مانشستر سيتي", "أرسنال", "تشيلسي"],
+        correct: "ليفربول"
+    }
+
+];
+
+let currentQuestion = 0;
+let score = 0;
+let lives = 3;
+let level = 1;
+let time = 15;
+let timer;
+
+let shuffledQuestions = [];
+
+function shuffle(array) {
+
+    return [...array].sort(() => Math.random() - 0.5);
+
+}
+
+function startGame() {
+
+    currentQuestion = 0;
+    score = 0;
+    lives = 3;
+    level = 1;
+
+    shuffledQuestions = shuffle(questions);
+
+    document.getElementById("score").textContent = score;
+    document.getElementById("lives").textContent = "❤️❤️❤️";
+    document.getElementById("level").textContent = level;
+
+    document.getElementById("gameScreen").style.display = "block";
+    document.getElementById("resultScreen").style.display = "none";
+
+    showQuestion();
+}
+
+function showQuestion() {
+
+    clearInterval(timer);
+
+    time = 15;
+
+    document.getElementById("timer").textContent = time;
+
+    const questionData =
+        shuffledQuestions[currentQuestion];
+
+    document.getElementById("question").textContent =
+        questionData.question;
+
+    const answersDiv =
+        document.getElementById("answers");
+
+    answersDiv.innerHTML = "";
+
+    const shuffledAnswers =
+        shuffle(questionData.answers);
+
+    shuffledAnswers.forEach(answer => {
+
+        const button =
+            document.createElement("button");
+
+        button.className = "answer";
+        button.textContent = answer;
+
+        button.onclick = () => checkAnswer(
+            answer,
+            button
+        );
+
+        answersDiv.appendChild(button);
+
+    });
+
+    document.getElementById("message").textContent = "";
+
+    document.getElementById("next").style.display = "none";
+
+    startTimer();
+}
+
+function startTimer() {
+
+    timer = setInterval(() => {
+
+        time--;
+
+        document.getElementById("timer").textContent =
+            time;
+
+        if (time <= 0) {
+
+            clearInterval(timer);
+
+            loseLife();
+
+            disableAnswers();
+
+            document.getElementById("message").textContent =
+                "⏰ الوقت خلص!";
+
+            document.getElementById("next").style.display =
+                "inline-block";
+        }
+
+    }, 1000);
+
+}
+
+function checkAnswer(answer, button) {
+
+    clearInterval(timer);
+
+    const correct =
+        shuffledQuestions[currentQuestion].correct;
+
+    if (answer === correct) {
+
+        score++;
+
+        button.classList.add("correct");
+
+        document.getElementById("message").textContent =
+            "🎉 إجابة صحيحة! +1 نقطة";
+
+        document.getElementById("score").textContent =
+            score;
+
+        updateLevel();
+
+    } else {
+
+        button.classList.add("wrong");
+
+        loseLife();
+
+        document.getElementById("message").textContent =
+            "❌ غلط! الإجابة الصحيحة: " + correct;
+
+        document.querySelectorAll(".answer").forEach(btn => {
+
+            if (btn.textContent === correct) {
+                btn.classList.add("correct");
+            }
+
+        });
+
+    }
+
+    disableAnswers();
+
+    document.getElementById("next").style.display =
+        "inline-block";
+
+    if (lives <= 0) {
+
+        setTimeout(endGame, 1000);
+
+    }
+
+}
+
+function loseLife() {
+
+    lives--;
+
+    let hearts = "";
+
+    for (let i = 0; i < lives; i++) {
+        hearts += "❤️";
+    }
+
+    for (let i = lives; i < 3; i++) {
+        hearts += "🖤";
+    }
+
+    document.getElementById("lives").textContent =
+        hearts;
+
+}
+
+function disableAnswers() {
+
+    document.querySelectorAll(".answer").forEach(button => {
+
+        button.disabled = true;
+        button.style.cursor = "default";
+
+    });
+
+}
+
+function updateLevel() {
+
+    level = Math.floor(score / 5) + 1;
+
+    if (level > 4) {
+        level = 4;
+    }
+
+    document.getElementById("level").textContent =
+        level;
+
+}
+
+function nextQuestion() {
+
+    if (lives <= 0) {
+        endGame();
+        return;
+    }
+
+    currentQuestion++;
+
+    if (currentQuestion >= shuffledQuestions.length) {
+        endGame();
+        return;
+    }
+
+    showQuestion();
+
+}
+
+function endGame() {
+
+    clearInterval(timer);
+
+    document.getElementById("gameScreen").style.display =
+        "none";
+
+    document.getElementById("resultScreen").style.display =
+        "block";
+
+    document.getElementById("finalScore").textContent =
+        score;
+
+    let message = "";
+
+    if (score >= 15) {
+        message = "🔥 أسطورة! معلوماتك الكروية جامدة جدًا!";
+    } else if (score >= 10) {
+        message = "👏 ممتاز! مستواك الكروي قوي!";
+    } else if (score >= 5) {
+        message = "👍 كويس! محتاج شوية تدريب.";
+    } else {
+        message = "😂 محتاج تراجع معلوماتك الكروية!";
+    }
+
+    document.getElementById("finalMessage").textContent =
+        message;
+
+    document.getElementById("restart").style.display =
+        "inline-block";
+
+}
+
+function restartGame() {
+
+    document.getElementById("restart").style.display =
+        "none";
+
+    startGame();
+
+}
+
+startGame();
+
+</script>
+
+</body>
+</html>
